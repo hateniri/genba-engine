@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Genba Engine</title>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="v2.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="title-block">
+    <h1>Genba Engine</h1>
+    <p class="subtitle">COPC ストリーミング</p>
+    <span id="viewLinks">
+      <a id="legacyLink" class="legacy-link" href="/legacy/">旧ビューア（従来版）</a>
+      <a id="convertLink" class="legacy-link" href="convert.html">変換ページ</a>
+    </span>
+  </div>
+  <div class="ctl">
+    <button id="versionButton" class="release-link" type="button" aria-label="バージョン情報"></button>
+    <button id="feedbackButton" class="release-link" type="button">意見・要望</button>
+    <div id="statusOrb" class="orb-status"><div id="status" class="status" role="status">読み込み中…</div></div>
+    <button id="cancelConversion" type="button" hidden>変換を中止</button>
+    <button id="cancelCompareGlobal" type="button" hidden>比較を中止</button>
+    <button id="cancelProfileConcurrent" type="button" hidden>断面を中止</button>
+  </div>
+</header>
+<main class="layout">
+  <div id="workTabs" class="work-tabs seg" role="tablist" aria-label="仕事"></div>
+  <section class="viewer-card">
+    <div id="gl" data-background="gradient"></div>
+    <aside id="northIndicator" hidden aria-label="方位">
+      <svg id="northDisk" viewBox="0 0 116 116" aria-hidden="true" hidden>
+        <circle cx="58" cy="58" r="55" fill="#172430" fill-opacity=".9"/>
+        <g id="northDial">
+          <g class="north-grid">
+            <path d="M58 59V18m-4 5 4-5 4 5"/>
+            <text x="64" y="31">座標北</text>
+          </g>
+          <g id="northTrue">
+            <path d="M58 59V29m-4 5 4-5 4 5"/>
+            <text x="50" y="48" text-anchor="end">真北</text>
+          </g>
+          <circle cx="58" cy="58" r="2" fill="#fff"/>
+        </g>
+      </svg>
+      <p id="northCaption"></p>
+    </aside>
+    <div id="pluginOverlays" class="note"></div>
+    <p id="shareNotice" hidden><button type="button" id="shareNoticeButton">共有の解決結果を見る</button></p>
+    <div id="viewToolbar" class="toolbar" role="group" aria-labelledby="tab-view">
+      <form id="sourceForm" class="ctl">
+        <label for="copcUrl">点群・パッケージ URL</label>
+        <input id="copcUrl" type="text" required>
+        <button class="btn" type="submit">開く</button>
+      </form>
+      <label class="ctl btn file-label">ローカル点群・パッケージを開く
+        <input id="copcFile" type="file" accept=".laz,.las,.zip,.gep">
+      </label>
+      <label class="ctl btn file-label">自動変換して開く
+        <input id="convertFiles" type="file" multiple accept=".las,.laz,.ply,.csv,.jpg,.jpeg,.obj">
+      </label>
+      <button id="btnFolder" class="ctl btn" type="button">フォルダを開く</button>
+      <input id="copcFolder" type="file" webkitdirectory hidden>
+      <label class="ctl">点数予算
+        <select id="budget">
+          <option value="auto">自動</option>
+          <option value="1000000">1,000,000</option>
+          <option value="2000000">2,000,000</option>
+          <option value="5000000">5,000,000</option>
+          <option value="10000000">10,000,000</option>
+        </select>
+      </label>
+      <label class="ctl">点サイズ
+        <input id="pointSize" type="range" min="0.5" max="3" step="0.1" value="1">
+        <output id="pointSizeVal" for="pointSize">1</output>
+      </label>
+      <label class="ctl"><input id="viewEdl" type="checkbox" checked> 陰影（EDL）</label>
+      <div class="ctl seg" role="group" aria-label="色付け">
+        <button id="rgb" class="seg-btn active" type="button" aria-pressed="true">RGB色</button>
+        <button id="elevation" class="seg-btn" type="button" aria-pressed="false">高さ色</button>
+      </div>
+      <label class="ctl">背景
+        <select id="viewBackground">
+          <option value="gradient">グラデーション</option>
+          <option value="black">黒</option>
+          <option value="white">白</option>
+          <option value="gray">グレー（単色）</option>
+        </select>
+      </label>
+      <label class="ctl check"><input id="chkTraj" type="checkbox" checked disabled> 軌跡・測点を表示</label>
+      <label class="ctl check"><input id="chkMesh" type="checkbox" checked disabled> OBJ を表示</label>
+      <button id="btnNote" class="ctl btn" type="button" aria-pressed="false" disabled>注釈</button>
+    </div>
+    <div id="measureToolbar" class="toolbar" role="group" aria-labelledby="tab-measure" hidden>
+      <button id="btnPick" class="ctl btn" type="button" aria-pressed="false">ピック</button>
+      <button id="btnMeasure" class="ctl btn" type="button" aria-pressed="false">計測</button>
+      <span class="ctl">点数予算 <output id="measureBudget" for="budget"></output></span>
+      <button id="btnBudgetSettings" class="ctl btn" type="button">点数予算を変更</button>
+    </div>
+    <div id="deliverToolbar" class="toolbar" role="group" aria-labelledby="tab-deliver" hidden></div>
+    <div id="compareToolbar" class="toolbar" role="group" aria-labelledby="tab-compare" hidden>
+      <p id="compareInputHint" class="note" role="status">先に時期Aの点群を開いてください。</p>
+      <fieldset id="compareInputs" aria-label="時期Bの点群を開く" disabled>
+        <form id="compareSourceForm" class="ctl">
+          <label for="compareUrl">時期Bの COPC URL</label>
+          <input id="compareUrl" type="text" required>
+          <button class="btn" type="submit">開く</button>
+        </form>
+        <label class="ctl btn file-label">ローカル COPC を開く
+          <input id="compareFile" type="file" accept=".laz,.las">
+        </label>
+        <label class="ctl btn file-label">自動変換して開く
+          <input id="compareConvertFiles" type="file" multiple accept=".las,.laz,.ply,.csv,.jpg,.jpeg,.obj">
+        </label>
+        <button id="compareFolderButton" class="ctl btn" type="button">フォルダを開く</button>
+        <input id="compareFolder" type="file" webkitdirectory hidden>
+      </fieldset>
+    </div>
+    <div class="toolbar">
+      <button id="btnReset" class="ctl btn" type="button">視点をリセット</button>
+    </div>
+    <p class="hint">ドラッグで回転 ／ 右ドラッグで移動 ／ ホイールでズーム</p>
+    <div class="orb-status package-opening"><p role="status" id="packageOpeningStatus"></p></div>
+  </section>
+  <aside id="viewPanel" class="info-card" role="tabpanel" aria-labelledby="tab-view">
+    <h2>ファイル情報</h2>
+    <dl>
+      <dt>データ</dt><dd id="infoSource">—</dd>
+      <dt>版</dt><dd id="infoRevision">—</dd>
+      <dt>入力点数</dt><dd id="infoPoints">—</dd>
+      <dt>OBJ</dt><dd id="infoMesh">なし</dd>
+    </dl>
+    <dl id="packageInfo" hidden>
+      <dt>パッケージ ID</dt><dd id="packageId"></dd>
+      <dt>形式の版</dt><dd id="packageVersion"></dd>
+      <dt>照合範囲</dt><dd id="packageVerification"></dd>
+      <dt>COPC SHA-256</dt><dd><button type="button" id="verifyPackageCopc">COPC 全体を照合</button>
+        <span class="orb-status"><span role="status" id="packageVerifyStatus"></span></span></dd>
+    </dl>
+    <dl id="infoE57" hidden>
+      <dt>E57 スキャン</dt><dd data-field="scans"></dd>
+      <dt>座標の量子化（各軸）</dt><dd data-field="scale"></dd>
+      <dt>量子化のオフセット（各軸）</dt><dd data-field="offset"></dd>
+      <dt>強度の換算</dt><dd data-field="intensity"></dd>
+      <dt>取り込まなかった要素</dt><dd data-field="dropped"></dd>
+      <dt>E57 内の画像</dt><dd data-field="images"></dd>
+      <dt>警告</dt><dd data-field="warnings"></dd>
+    </dl>
+    <section class="notes-panel" aria-labelledby="notesHeading">
+      <h2 id="notesHeading">注釈</h2>
+      <fieldset id="noteControls" disabled>
+        <form id="noteForm" class="note-form">
+          <p id="noteTarget" class="note">対象点：未選択</p>
+          <label>点名 <input id="noteName" type="text"></label>
+          <label>メモ <textarea id="noteMemo" rows="3"></textarea></label>
+          <div>
+            <button id="btnNoteSave" class="btn" type="submit">保存</button>
+            <button id="btnNoteCancelEdit" class="btn" type="button" hidden>キャンセル</button>
+          </div>
+        </form>
+        <ul id="noteList" class="note-list"></ul>
+        <div class="note-actions">
+          <button id="btnNoteExport" class="btn" type="button">JSON を書き出す</button>
+          <label class="btn file-label">JSON を読み込む
+            <input id="noteImport" type="file" accept=".json,application/json">
+          </label>
+        </div>
+      </fieldset>
+      <p id="noteStatus" class="note" role="status"></p>
+    </section>
+    <section aria-labelledby="photosHeading">
+      <h2 id="photosHeading">写真</h2>
+      <p id="photoSummary" class="note" role="status"></p>
+      <div id="photoList" class="photo-list"></div>
+    </section>
+  </aside>
+  <aside id="measurePanel" class="info-card" role="tabpanel" aria-labelledby="tab-measure" hidden>
+    <h2>点の座標</h2>
+    <p id="pickInfo" class="note">ピックを有効にして表示点をクリックしてください。</p>
+    <section class="measure-panel" aria-labelledby="measureHeading">
+      <h2 id="measureHeading">計測</h2>
+      <p id="measureCurrent" class="note" aria-live="polite">計測を有効にして点群をクリックしてください。</p>
+      <button id="btnMeasureClear" class="btn" type="button" disabled>全消去</button>
+      <ul id="measureList"></ul>
+    </section>
+    <section aria-labelledby="designHeading">
+      <h2 id="designHeading">設計面（LandXML）</h2>
+      <label>設計ファイル <input id="designFile" type="file" accept=".xml,.landxml"></label>
+      <p id="designStatus" class="note" role="status"></p>
+      <label id="designSurfaceControl" hidden>Surface <select id="designSurface"></select></label>
+      <div id="designDisplayControls" hidden>
+        <label><input type="checkbox" id="designVisible" checked> 重ね表示</label>
+        <label>表示モード
+          <select id="designMode">
+            <option value="face">面</option>
+            <option value="wire">ワイヤーフレーム</option>
+            <option value="boundary">境界線</option>
+          </select>
+        </label>
+      </div>
+      <button type="button" class="btn" id="designOverride" aria-pressed="false" hidden>それでも重ねる（表示専用）</button>
+      <div id="designAlerts" class="note"></div>
+      <details id="designInfoDetails" class="note">
+        <summary>設計ファイルの詳細</summary>
+        <div id="designInfo" class="note"></div>
+      </details>
+      <div><label hidden><input type="checkbox" id="designConfirm"> 既知点と出力設定で、系番号・水平基準・標高基準・軸順・単位 m の一致を確認した</label></div>
+      <div><label hidden><input type="checkbox" id="designConfirmFaces"> 反映されない項目を確認し、有効面の範囲を確認した</label></div>
+      <div><label hidden><input type="checkbox" id="designAcknowledge"> 重なり・標高区間の警告を了承した</label></div>
+    </section>
+    <section class="difference-panel" aria-labelledby="diffHeading">
+      <h2 id="diffHeading">設計との差（ヒートマップ）</h2>
+      <p>表示点での予備評価</p>
+      <p>点数予算を上げると評価点が増える場合があります。表示点を計算し直してください</p>
+      <label>規格下限 (mm) <input id="diffSpecLow" type="number" step="any"></label>
+      <label>規格上限 (mm) <input id="diffSpecHigh" type="number" step="any"></label>
+      <label>規格の出典 <input id="diffSpecSource" type="text"></label>
+      <label>密度閾値 (点/m²) <input id="diffDensityThreshold" type="number" min="0" step="any" value="1"></label>
+      <label>色幅 (m) <input id="diffRange" type="number" min="0.01" step="0.01"></label>
+      <button id="diffRun" type="button">差を計算</button>
+      <button id="diffCancel" type="button" hidden>中止</button>
+      <p id="diffStatus" role="status"></p>
+      <div id="diffLegend"></div>
+      <div id="diffResult"></div>
+      <div id="diffChecks"></div>
+      <p id="diffJobAdvice" class="note" hidden>ジョブでの実行がおすすめです。 <button id="diffOpenJobs" type="button">わたすパネルを開く</button></p>
+      <button id="diffFullRun" type="button">全点走査で差を計算</button>
+      <button id="diffFullCancel" type="button" hidden>全点走査を中止</button>
+      <p id="diffFullStatus" role="status"></p>
+      <details class="note">
+        <summary>ルールパック</summary>
+        <button type="button" id="rulePackBuiltin">組み込みパックを読み込む</button>
+        <label>ローカルのルールパック <input id="rulePackFile" type="file" accept=".json,application/json"></label>
+        <p id="rulePackStatus" role="status"></p>
+        <label>面種別 <select id="rulePackSurface" aria-describedby="rulePackSurfaceHelp"></select></label>
+        <p id="rulePackSurfaceHelp">区分を選ぶと、この結果の全域がその区分の面であるものとして判定します。平場と法面が混ざる場合は宣言しないでください。</p>
+        <p>全点走査が完了しているときは、その結果で予備判定します。表示点の計算だけでは適合は出ません。ヒートマップには表示点の計算結果を使います。</p>
+        <button type="button" id="rulePackRun" disabled>予備判定</button>
+        <div id="rulePackResult" aria-live="polite"></div>
+        <button type="button" id="rulePackSave" disabled>判定を JSON で保存</button>
+        <p id="rulePackExportStatus" role="status"></p>
+      </details>
+    </section>
+    <section class="difference-panel" aria-labelledby="volumeHeading">
+      <h2 id="volumeHeading">土量（予備確認（参考値））</h2>
+      <p>地表として確認済みの点群を使用してください。メッシュ法（点高法）で全詳細点を走査します。</p>
+      <label>E 最小 (m) <input id="volumeMinE" type="number" step="any"></label>
+      <label>E 最大 (m) <input id="volumeMaxE" type="number" step="any"></label>
+      <label>N 最小 (m) <input id="volumeMinN" type="number" step="any"></label>
+      <label>N 最大 (m) <input id="volumeMaxN" type="number" step="any"></label>
+      <label>セルサイズ (m) <input id="volumeCellSize" type="number"></label>
+      <label>地表クラス（空欄は全点） <input id="volumeGroundClass" type="number" min="0" max="255" step="1"></label>
+      <p id="volumeEstimate" class="note" aria-live="polite" hidden></p>
+      <button id="volumeRun" type="button">土量を計算</button>
+      <button id="volumeCancel" type="button" hidden>中止</button>
+      <button id="volumeSuggestedSize" type="button" hidden></button>
+      <button id="volumeCsv" type="button" disabled>CSV 出力</button>
+      <p id="volumeExportStatus" role="status"></p>
+      <p id="volumeStatus" role="status"></p>
+      <div id="volumeResult"></div>
+      <p>予備確認（参考値）。水色の線は採用セルの外形です。現況を設計に合わせるには「設計より下」で盛土（埋戻し）、「設計より上」で掘削が必要です。</p>
+    </section>
+    <section class="profile-panel" aria-labelledby="profileHeading">
+      <h2 id="profileHeading">断面</h2>
+      <div class="profile-controls">
+        <label>ライン
+          <select id="profileMode">
+            <option id="profileTrajectory" value="trajectory" disabled>軌跡</option>
+            <option value="custom" selected>任意ライン</option>
+          </select>
+        </label>
+        <button id="profilePick" class="btn" type="button" aria-pressed="false" disabled>端点を選択</button>
+        <label>帯幅 ± <input id="profileWidth" type="number" min="0" step="any" value="2"> m</label>
+        <label>段
+          <select id="profileStage">
+            <option value="1">段1 即時（表示 LOD）</option>
+            <option value="2">段2 深さ指定（視点非依存）</option>
+          </select>
+        </label>
+        <label id="profileDepthLabel" hidden>深さ <select id="profileDepth" title="読み込み済みの階層から深さを選択"></select></label>
+        <button id="profileStage3" class="btn" type="button" disabled>段3 全詳細</button>
+        <button id="profileStage3Cancel" class="btn" type="button" hidden>中止</button>
+      </div>
+      <p id="profileTrajectoryStatus" class="note"></p>
+      <p id="profileLineStatus" class="note" aria-live="polite"></p>
+      <button id="profileRun" class="btn" type="button" disabled>断面を作成</button>
+      <button id="profileCsv" class="btn" type="button" disabled>CSV 出力</button>
+      <p id="profileExportStatus" class="note" role="status"></p>
+      <p id="profileStatus" class="note" role="status"></p>
+      <p id="profileSummary" class="note"></p>
+      <div class="profile-plot">
+        <canvas id="profileCanvas" aria-label="ライン沿い距離と元標高の断面図"></canvas>
+        <div id="profileEmpty" class="note"><strong>断面はまだ作成されていません</strong><br>軌跡または任意ラインを選び、「断面を作成」を押してください。</div>
+      </div>
+      <p id="profileMeasure" class="note" aria-live="polite"></p>
+    </section>
+  </aside>
+  <aside id="comparePanel" class="info-card" role="tabpanel" aria-labelledby="tab-compare" hidden>
+    <h2>時期Bのファイル情報</h2>
+    <p id="compareLoadStatus" class="note" role="status">先に時期A（表示中の点群）を開いてください。</p>
+    <p id="compareConversionNotice" class="note" role="status"></p>
+    <dl id="compareFileInfo" hidden>
+      <dt>名前</dt><dd id="compareName"></dd>
+      <dt>入力点数</dt><dd id="comparePoints"></dd>
+      <dt>外接矩形</dt><dd id="compareBounds"></dd>
+      <dt>標高区間</dt><dd id="compareElevation"></dd>
+      <dt>scale</dt><dd id="compareScale"></dd>
+      <dt>版</dt><dd id="compareRevision"></dd>
+    </dl>
+    <dl id="compareE57" hidden>
+      <dt>E57 スキャン</dt><dd data-field="scans"></dd>
+      <dt>座標の量子化（各軸）</dt><dd data-field="scale"></dd>
+      <dt>量子化のオフセット（各軸）</dt><dd data-field="offset"></dd>
+      <dt>強度の換算</dt><dd data-field="intensity"></dd>
+      <dt>取り込まなかった要素</dt><dd data-field="dropped"></dd>
+      <dt>E57 内の画像</dt><dd data-field="images"></dd>
+      <dt>警告</dt><dd data-field="warnings"></dd>
+    </dl>
+    <section aria-labelledby="compareHeading">
+      <h2 id="compareHeading">座標照合</h2>
+      <div id="compareDiagnostics" hidden></div>
+      <fieldset id="compareConfirmation" disabled>
+        <legend>座標条件の確認</legend>
+        <label><input id="compareConfirmZone" type="checkbox"> 同一の平面直角座標系の系番号である</label>
+        <label><input id="compareConfirmHeight" type="checkbox"> 同一の標高基準である</label>
+        <label><input id="compareConfirmUnit" type="checkbox"> 単位が m である</label>
+        <label><input id="compareConfirmSite" type="checkbox"> 同一現場の座標系である</label>
+        <label id="compareAcknowledgement" hidden><input id="compareAcknowledge" type="checkbox"> 警告の内容を確認し、了承する</label>
+      </fieldset>
+      <p id="compareCalculationStatus" class="note" role="status"></p>
+    </section>
+    <section class="difference-panel" aria-labelledby="compareConditionsHeading">
+      <h2 id="compareConditionsHeading">比較条件</h2>
+      <label>E 最小 (m) <input id="compareMinE" type="number" step="any"></label>
+      <label>E 最大 (m) <input id="compareMaxE" type="number" step="any"></label>
+      <label>N 最小 (m) <input id="compareMinN" type="number" step="any"></label>
+      <label>N 最大 (m) <input id="compareMaxN" type="number" step="any"></label>
+      <p class="note">矩形の最大側の境界上にある点は除外されます。含めるには矩形を広げてください。</p>
+      <label>セルサイズ (m) <input id="compareCellSize" type="number" min="0.25" max="20" step="any" value="1"></label>
+      <button id="compareSuggestedSize" type="button" hidden></button>
+      <label>分類番号（空欄は全分類） <input id="compareClass" type="number" min="0" max="255" step="1"></label>
+      <label>密度閾値 (点/m²) <input id="compareDensityThreshold" type="number" step="any"></label>
+      <label>変化閾値の下限 (mm) <input id="compareSpecLow" type="number" step="any"></label>
+      <label>変化閾値の上限 (mm) <input id="compareSpecHigh" type="number" step="any"></label>
+      <label>出典 <input id="compareSpecSource" type="text"></label>
+      <p id="compareEstimate" class="note" aria-live="polite" hidden></p>
+      <button id="compareRun" type="button">比較を実行</button>
+      <button id="compareCancel" type="button" hidden>中止</button>
+      <p id="compareRunStatus" role="status"></p>
+      <fieldset id="compareDisplay" disabled>
+        <legend>変化マップの表示</legend>
+        <label><input id="compareShowMap" type="checkbox" checked> 変化マップを表示</label>
+        <label><input id="compareShowSingle" type="checkbox" aria-describedby="compareSingleHidden" checked> 片時期セルを表示</label>
+        <p id="compareSingleHidden" hidden>閾値超過のみ表示の間は片時期セルも隠れます。</p>
+        <label><input id="compareExceedOnly" type="checkbox" aria-describedby="compareExceedUnavailable"> 閾値超過セルのみ表示</label>
+        <p id="compareExceedUnavailable" hidden>予備判定がないため超過セルがありません。</p>
+        <label><input id="compareFrontMost" type="checkbox"> 最前面表示</label>
+        <label>色幅 (m) <input id="compareRange" type="number" step="any"></label>
+      </fieldset>
+      <div id="compareLegend"></div>
+      <div id="compareResult"></div>
+      <div id="compareChecks"></div>
+      <button id="compareExportSummary" type="button" disabled>比較集計 CSV</button>
+      <button id="compareExportCells" type="button" disabled>比較セル明細 CSV</button>
+      <p id="compareExportStatus" role="status"></p>
+    </section>
+  </aside>
+  <aside id="deliverPanel" class="info-card" role="tabpanel" aria-labelledby="tab-deliver" hidden>
+    <p id="deliverEnvironment" role="status">利用環境を確認中…</p>
+    <div id="deliverControls"></div>
+    <p id="deliverStatus" role="status"></p>
+    <div id="deliverJobs"></div>
+    <ul id="shareResolution" aria-live="polite" hidden></ul>
+    <section id="deliverResult" aria-label="ジョブ結果" hidden>
+      <h2>予備確認（参考値）</h2>
+      <div id="deliverSummary"></div>
+      <details>
+        <summary>入力の版と計算条件</summary>
+        <pre id="deliverEvidence"></pre>
+      </details>
+      <form id="deliverConfirm">
+        <div id="deliverChecklist"></div>
+        <label>確認者（必須） <input name="person" maxlength="256" required></label>
+        <button type="submit">結果を確認した</button>
+      </form>
+      <p id="deliverConfirmation"></p>
+      <div id="deliverArtifacts"></div>
+    </section>
+    <section id="openedPackage" hidden aria-labelledby="openedPackageHeading">
+      <h2 id="openedPackageHeading">開いているパッケージ</h2>
+      <p id="packageSummary"></p>
+      <p id="packageNotice"></p>
+      <ul id="packageOpenResults"></ul>
+      <p role="status" id="packageOpenStatus"></p>
+    </section>
+    <section id="packageResultDetail" hidden aria-labelledby="packageResultTitle">
+      <h2 id="packageResultTitle"></h2>
+      <pre id="packageResultJson"></pre>
+      <div id="packageResultFormats"></div>
+    </section>
+    <section id="packageCreate" aria-labelledby="packageCreateTitle">
+      <h2 id="packageCreateTitle">パッケージ作成</h2>
+      <p id="packageCreateUnavailable">作成にはサーバーが必要です。オフラインではリポジトリ同梱の package.py を使用してください。単体ファイルには含まれていません。</p>
+      <form id="packageCreateForm" hidden>
+        <label>基 <select id="packageBase" required></select></label>
+        <button type="button" id="packageRefresh">選択肢を更新</button>
+        <label>設計 <select id="packageDesign"></select></label>
+        <label><input type="checkbox" id="packageNotes"> セッションの注釈を含める</label>
+        <fieldset><legend>含める結果</legend>
+          <p>結果の確認状態はそのまま保存されます。</p>
+          <div id="packageCreateResults"></div>
+        </fieldset>
+        <button id="packageCreateSubmit" type="submit" disabled>パッケージを作成</button>
+        <div class="orb-status"><p role="status" id="packageCreateStatus"></p></div>
+        <a id="packageDownload" hidden>パッケージをダウンロード</a>
+      </form>
+    </section>
+    <section id="shareLinks" aria-labelledby="shareHeading">
+      <h2 id="shareHeading">共有リンク</h2>
+      <p id="shareDataset"></p>
+      <label>設計 <select id="shareDesign"><option value="">設計なし</option></select></label>
+      <label>結果 <select id="shareResult"><option value="">結果なし</option></select></label>
+      <button id="shareRefresh" type="button">結果一覧を更新</button>
+      <label>発行済みトークン（任意・ここでは発行しません） <input id="shareToken" autocomplete="off"></label>
+      <label>リンク <input id="shareUrl" readonly></label>
+      <button id="shareCopy" type="button" disabled>リンクをコピー</button>
+      <p id="shareStatus" role="status"></p>
+      <p>トークンの発行・検証とアクセス権限の管理はポータルで行います。</p>
+    </section>
+  </aside>
+</main>
+<template id="deliverFormTemplate">
+  <form id="deliverSubmit">
+    <h2>自動処理ジョブ</h2>
+    <label>種類 <select name="kind"><option value="volume">自動土量</option><option value="design-difference">設計との差（全点走査）</option><option value="ground-extraction">地表面抽出</option><option value="classification-candidates">分類候補</option><option value="epoch-difference">変化検出</option></select></label>
+    <label><span id="deliverDatasetLabel">点群</span> <select name="dataset" required></select></label>
+    <div data-job-kind="volume design-difference">
+      <label>付随する設計 LandXML <select name="datasetFile"></select></label>
+      <label>または設計 LandXML を添付 <input name="design" type="file" accept=".xml,.landxml"></label>
+      <fieldset>
+        <legend>計算条件</legend>
+        <label>E 最小 (m) <input name="minE" type="number" step="any"></label>
+        <label>E 最大 (m) <input name="maxE" type="number" step="any"></label>
+        <label>N 最小 (m) <input name="minN" type="number" step="any"></label>
+        <label>N 最大 (m) <input name="maxN" type="number" step="any"></label>
+        <p class="note"><span data-job-kind="volume">範囲をすべて空欄にすると点群と設計の外接矩形の交差を使います。</span><span data-job-kind="design-difference" hidden>範囲をすべて空欄にすると設計面の全点走査を行います。</span>範囲を入力した場合、最大側の境界上の点は除外されます。</p>
+        <label data-job-kind="volume">セルサイズ (m) <input name="cellSize" type="number" min="0.25" max="20" step="any" value="1" required></label>
+        <label data-job-kind="volume">地表クラス（空欄は全点） <input name="groundClass" type="number" min="0" max="255" step="1"></label>
+        <label data-job-kind="design-difference" hidden>ルールパック <select name="rulePack"><option value="">判定なし</option><option value="mlit-dekigata-dokou-kussaku-menkanri">掘削工（面管理の場合）</option></select></label>
+        <label>Surface の順序番号（任意） <input name="surface" type="number" min="1" step="1"></label>
+      </fieldset>
+      <fieldset>
+        <legend>設計と点群の確認</legend>
+        <label><input name="coordinates" type="checkbox"> 既知点と出力設定で、系番号・水平基準・標高基準・軸順・単位 m の一致を確認した</label>
+        <label><input name="faces" type="checkbox"> 反映されない項目を確認し、有効面の範囲を確認した</label>
+        <label><input name="warnings" type="checkbox"> 重なり・標高区間の警告を了承した</label>
+      </fieldset>
+    </div>
+    <div data-job-kind="epoch-difference" hidden>
+      <label>時期Bの点群 <select name="datasetB" required></select></label>
+      <fieldset>
+        <legend>比較条件</legend>
+        <label>E 最小 (m) <input name="epochMinE" type="number" step="any"></label>
+        <label>E 最大 (m) <input name="epochMaxE" type="number" step="any"></label>
+        <label>N 最小 (m) <input name="epochMinN" type="number" step="any"></label>
+        <label>N 最大 (m) <input name="epochMaxN" type="number" step="any"></label>
+        <p class="note">範囲をすべて空欄にすると両時期の外接矩形の交差を使います。</p>
+        <label>セルサイズ (m) <input name="epochCellSize" type="number" min="0.25" max="20" step="any" value="1" required></label>
+        <label>分類（空欄は全点） <input name="filterClass" type="number" min="0" max="255" step="1"></label>
+        <label>密度閾値 (点/m²) <input name="densityThreshold" type="number" step="any"></label>
+        <label>変化閾値の下限 (mm) <input name="specLowMm" type="number" step="any"></label>
+        <label>変化閾値の上限 (mm) <input name="specHighMm" type="number" step="any"></label>
+        <label>変化閾値の出典 <input name="specSource" type="text"></label>
+        <label><input name="includeCellDetail" type="checkbox"> セル明細を含める</label>
+      </fieldset>
+      <fieldset>
+        <legend>時期Aと時期Bの座標照合</legend>
+        <label><input name="zone" type="checkbox"> 系番号・水平基準と E/N の軸順を確認した</label>
+        <label><input name="height" type="checkbox"> 標高基準を確認した</label>
+        <label><input name="unit" type="checkbox"> 両時期の単位が m であることを確認した</label>
+        <label><input name="site" type="checkbox"> 既知点と変化のない場所で両時期の重なりを確認した</label>
+        <label><input name="acknowledged" type="checkbox"> 座標照合の警告を了承した</label>
+      </fieldset>
+    </div>
+    <fieldset data-job-kind="ground-extraction" hidden>
+      <legend>地表面フィルタ</legend>
+      <label>フィルタ <select name="filter"><option value="csf">CSF（既定）</option><option value="smrf">SMRF</option><option value="pmf">PMF</option></select></label>
+      <div data-filter="csf">
+        <label>布の解像度 (resolution) <input name="resolution" type="number" step="any" placeholder="1"></label>
+        <label>しきい値 (threshold) <input name="threshold" type="number" step="any" placeholder="0.049"></label>
+      </div>
+      <div data-filter="smrf" hidden>
+        <label>傾き (slope) <input name="slope" type="number" step="any" placeholder="0.15"></label>
+        <label>窓 (window) <input name="window" type="number" step="any" placeholder="18"></label>
+        <label>しきい値 (threshold) <input name="threshold" type="number" step="any" placeholder="0.5"></label>
+      </div>
+      <div data-filter="pmf" hidden>
+        <label>最大窓 (max_window_size) <input name="max_window_size" type="number" step="1" placeholder="33"></label>
+        <label>最大距離 (max_distance) <input name="max_distance" type="number" step="any" placeholder="2.5"></label>
+      </div>
+      <label><input name="groundOnly" type="checkbox"> 地表面だけの点群も出力する</label>
+    </fieldset>
+    <fieldset data-job-kind="classification-candidates" hidden>
+      <legend>地表面からの高さ</legend>
+      <label>HAG 方式 <select name="hagMethod"><option value="delaunay">Delaunay（既定）</option><option value="nn">近傍点</option></select></label>
+      <label>低点の上限 (m) <input name="lowPointBelow" type="number" step="any" value="-0.5"></label>
+      <label>低植生の下限 (m) <input name="lowVegFrom" type="number" step="any" value="0.3"></label>
+      <label>低植生の上限 (m) <input name="lowVegBelow" type="number" step="any" value="2.0"></label>
+      <label>中植生の上限 (m) <input name="midVegBelow" type="number" step="any" value="5.0"></label>
+    </fieldset>
+    <button type="submit">投入</button>
+  </form>
+</template>
+<dialog id="photoModal" aria-labelledby="photoModalName">
+  <div class="photo-dialog-content">
+    <button id="photoModalClose" class="btn" type="button" autofocus>閉じる</button>
+    <h2 id="photoModalName"></h2>
+    <p id="photoModalMeta" class="note"></p>
+    <img id="photoModalImg" alt="">
+  </div>
+</dialog>
+<aside id="releaseSplash" class="release-splash" aria-label="点群の読み込み中" hidden>
+  <div class="release-card">
+    <button id="dismissSplash" class="release-art-button" type="button" aria-label="スプラッシュを閉じる">
+      <img id="splashArtwork" alt="点群の表示例">
+      <span class="release-heading"><span id="splashNumber"></span> <strong id="splashName"></strong></span>
+    </button>
+    <div id="splashOrb" class="orb-status release-actions"><button id="splashUpdates" type="button">今回の更新</button></div>
+  </div>
+</aside>
+<dialog id="versionDialog" class="release-dialog" aria-labelledby="versionTitle">
+  <form method="dialog"><button type="submit">閉じる</button></form>
+  <h2 id="versionTitle" class="release-heading"><span id="versionNumber"></span> <strong id="versionName"></strong></h2>
+  <img id="versionArtwork" alt="点群の表示例">
+  <h3>今回の更新</h3>
+  <ul id="versionChanges"></ul>
+</dialog>
+<dialog id="feedbackDialog" class="release-dialog" aria-labelledby="feedbackTitle">
+  <form method="dialog"><button type="submit">閉じる</button></form>
+  <h2 id="feedbackTitle">意見・要望</h2>
+  <p>無料プランでは、いただいたご意見への返信はお約束できません。対応状況は公開ページでお知らせします。</p>
+  <form id="feedbackForm">
+    <label for="feedbackBody">本文</label>
+    <textarea id="feedbackBody" rows="6" maxlength="4000" required></textarea>
+    <button id="feedbackSend" type="submit" disabled>送信</button>
+  </form>
+  <p id="feedbackStatus" role="status"></p>
+  <div id="feedbackCopyArea" hidden>
+    <label for="feedbackCopyText">環境情報付きの内容</label>
+    <textarea id="feedbackCopyText" rows="6" readonly></textarea>
+    <button id="feedbackCopy" type="button">コピー</button>
+  </div>
+</dialog>
+<script src="notes.js"></script>
+<script src="vendor/three.min.js"></script>
+<script src="vendor/OrbitControls.js"></script>
+<script type="module" src="v2/main.js"></script>
+</body>
+</html>

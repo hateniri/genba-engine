@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Genba Engine</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="title-block">
+    <h1>Genba Engine</h1>
+    <p class="subtitle">書き出しファイル（LAS / LAZ / PLY＋CSV）をそのまま表示する自前ビューア</p>
+  </div>
+  <div id="status" class="status">読み込み中…</div>
+</header>
+<div id="serverUi" class="server-ui hidden">
+  <label class="ctl">データセット <select id="datasetSelect"></select></label>
+  <label class="ctl">データ追加 <input id="fileInput" type="file" multiple accept=".las,.laz,.ply,.csv,.jpg,.jpeg,.obj"></label>
+  <span id="uploadStatus" class="note"></span>
+</div>
+
+<main class="layout">
+  <section class="viewer-card">
+    <div id="gl"></div>
+    <div class="toolbar">
+      <label class="ctl">点サイズ
+        <input id="pointSize" type="range" min="0.5" max="8" step="0.1" value="1.6">
+        <span id="pointSizeVal">1.6</span>
+      </label>
+      <div class="ctl seg" role="group" aria-label="色付け">
+        <button id="btnRgb" class="seg-btn active" type="button">RGB色</button>
+        <button id="btnHeight" class="seg-btn" type="button">高さ色</button>
+      </div>
+      <label class="ctl check"><input id="chkTraj" type="checkbox" checked> 軌跡・測点を表示</label>
+      <label class="ctl check"><input id="chkMesh" type="checkbox" checked> OBJメッシュを表示</label>
+      <button id="btnNote" class="ctl btn" type="button">注釈</button>
+      <button id="btnMeasure" class="ctl btn" type="button">計測</button>
+      <button id="btnProfileTraj" class="ctl btn" type="button">断面：軌跡</button>
+      <button id="btnProfileLine" class="ctl btn" type="button">断面：ライン指定</button>
+      <label class="ctl">断面の幅 ±<input id="profileWidth" type="number" min="0.1" max="50" step="0.1" value="2.0"> m</label>
+      <button id="btnReset" class="ctl btn" type="button">視点をリセット</button>
+    </div>
+    <p class="hint">ドラッグ：回転 ／ 右ドラッグ：移動 ／ ホイール：ズーム</p>
+  </section>
+
+  <aside class="info-card">
+    <h2>ファイル情報</h2>
+    <dl id="infoList">
+      <dt>データ</dt><dd id="infoSource">—</dd>
+      <dt>形式</dt><dd id="infoFormat">—</dd>
+      <dt>入力点数</dt><dd id="infoInput">—</dd>
+      <dt>表示点数</dt><dd id="infoOutput">—</dd>
+      <dt>RGB</dt><dd id="infoRgb">—</dd>
+      <dt>範囲（m）</dt><dd id="infoSize">—</dd>
+      <dt>OBJ</dt><dd id="infoMesh">—</dd>
+      <dt>軌跡・測点</dt><dd id="infoTraj">—</dd>
+    </dl>
+    <h2>計測</h2>
+    <div id="measureCurrent" class="note">計測モードをONにして点群をクリックしてください</div>
+    <ul id="measureList" class="measure-list"></ul>
+    <button id="btnMeasureClear" class="btn" type="button">計測を全て消去</button>
+    <h2>注釈</h2>
+    <div id="noteForm" class="note-form">
+      <div class="note">注釈モードで点群をクリックすると、その点にメモを付けられます。JSONを読み込むと現在の注釈を全て置き換えます。</div>
+      <label>点名 <input id="noteName" type="text" placeholder="例: 電柱A 基礎"></label>
+      <label>メモ <textarea id="noteMemo" rows="3"></textarea></label>
+      <div id="noteTarget" class="note">対象点: 未選択</div>
+      <button id="btnNoteSave" class="btn" type="button">注釈を保存</button>
+      <button id="btnNoteCancelEdit" class="btn hidden" type="button">編集をやめる</button>
+    </div>
+    <ul id="noteList" class="note-list"></ul>
+    <div class="note-actions">
+      <button id="btnNoteExport" class="btn" type="button">JSONで書き出す</button>
+      <label class="btn file-label">JSONを読み込む <input id="noteImport" type="file" accept=".json,application/json" class="hidden"></label>
+    </div>
+    <h2>写真</h2>
+    <div id="photoSummary" class="note">—</div>
+    <div id="photoList" class="photo-list"></div>
+    <h2>このビューアについて</h2>
+    <p class="note">LRTKクラウドから書き出した成果ファイル（点群 LAS/PLY、測点・軌跡 CSV）を、クラウドに依存せず手元のブラウザで確認するためのものです。計測モードで点群の距離・高低差を確認できます。</p>
+  </aside>
+  <section class="profile-card" id="profileCard">
+    <div class="profile-head">
+      <h2>断面図</h2>
+      <span id="profileInfo" class="note">断面は未作成です</span>
+      <button id="btnProfileClear" class="btn" type="button">断面の計測を消去</button>
+    </div>
+    <canvas id="profileCanvas" aria-label="ライン沿い距離と標高の断面図"></canvas>
+    <div id="profileMeasure" class="note">断面図をクリックすると、その付近の実点を選んで距離・高低差を測れます</div>
+  </section>
+</main>
+
+<div id="photoModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="photoModalName">
+  <div class="modal-backdrop" id="photoModalBackdrop"></div>
+  <figure class="modal-card">
+    <img id="photoModalImg" alt="撮影写真">
+    <figcaption>
+      <div id="photoModalName"></div>
+      <div id="photoModalMeta" class="note"></div>
+      <button id="photoModalClose" class="btn" type="button">閉じる</button>
+    </figcaption>
+  </figure>
+</div>
+
+<script src="vendor/three.min.js"></script>
+<script src="vendor/OrbitControls.js"></script>
+<script src="measure.js"></script>
+<script src="profile.js"></script>
+<script src="notes.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

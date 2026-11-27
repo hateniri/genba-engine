@@ -1,0 +1,91 @@
+{
+  "formatVersion": 1,
+  "packId": "mlit-dekigata-dokou-kussaku-menkanri",
+  "version": 1,
+  "standard": {
+    "name": "出来形管理基準及び規格値（案）",
+    "part": "第1編 共通編 第2章 土工 第3節 河川土工・海岸土工・砂防土工",
+    "clause": "1-2-3-2 枝番2 掘削工（面管理の場合）",
+    "edition": "令和8年3月改定",
+    "issuer": "国土交通省",
+    "source": "土木工事施工管理基準及び規格値",
+    "sourceUrl": "https://www.ktr.mlit.go.jp/ktr_content/content/000941496.pdf",
+    "page": "I-2",
+    "transcribedAt": "2026-11-23"
+  },
+  "appliesTo": {
+    "resultKinds": [
+      "design-difference"
+    ],
+    "parameters": {
+      "surfaceType": [
+        "平場",
+        "法面（小段含む）",
+        "法面（軟岩Ⅰ）（小段含む）"
+      ]
+    }
+  },
+  "rules": [
+    {
+      "id": "level-mean",
+      "surfaceType": "平場",
+      "item": "平場の標高較差（平均値）",
+      "metric": "mean",
+      "operator": "abs<=",
+      "limitMm": 50,
+      "basis": "出来形管理基準及び規格値 I-2。平場の平均値の規格値は ±50 mm。"
+    },
+    {
+      "id": "level-individual",
+      "surfaceType": "平場",
+      "item": "平場の標高較差（個々の計測値）",
+      "metric": "individual",
+      "operator": "range-all",
+      "lowMm": -150,
+      "highMm": 150,
+      "basis": "出来形管理基準及び規格値 I-2。平場の個々の計測値の規格値は ±150 mm。",
+      "note": "個々の計測値の規格値には、計測精度として ±50mm が含まれています。"
+    },
+    {
+      "id": "slope-mean",
+      "surfaceType": "法面（小段含む）",
+      "item": "法面（小段含む）の標高較差（平均値）",
+      "metric": "mean",
+      "operator": "abs<=",
+      "limitMm": 70,
+      "basis": "出来形管理基準及び規格値 I-2。法面（小段含む）の平均値の規格値は ±70 mm。"
+    },
+    {
+      "id": "slope-individual",
+      "surfaceType": "法面（小段含む）",
+      "item": "法面（小段含む）の標高較差（個々の計測値）",
+      "metric": "individual",
+      "operator": "range-all",
+      "lowMm": -160,
+      "highMm": 160,
+      "basis": "出来形管理基準及び規格値 I-2。法面（小段含む）の個々の計測値の規格値は ±160 mm。",
+      "note": "個々の計測値の規格値には、計測精度として ±50mm が含まれています。"
+    },
+    {
+      "id": "slope-soft-rock-mean",
+      "surfaceType": "法面（軟岩Ⅰ）（小段含む）",
+      "item": "法面（軟岩Ⅰ）（小段含む）の標高較差（平均値）",
+      "metric": "mean",
+      "operator": "abs<=",
+      "limitMm": 70,
+      "basis": "出来形管理基準及び規格値 I-2。法面（軟岩Ⅰ）（小段含む）の平均値の規格値は ±70 mm。"
+    },
+    {
+      "id": "slope-soft-rock-individual",
+      "surfaceType": "法面（軟岩Ⅰ）（小段含む）",
+      "item": "法面（軟岩Ⅰ）（小段含む）の標高較差（個々の計測値）",
+      "metric": "individual",
+      "operator": "range-all",
+      "lowMm": -330,
+      "highMm": 330,
+      "basis": "出来形管理基準及び規格値 I-2。法面（軟岩Ⅰ）（小段含む）の個々の計測値の規格値は ±330 mm。",
+      "note": "個々の計測値の規格値には、計測精度として ±50mm が含まれています。"
+    }
+  ],
+  "judgement": "平場面と法面（小段を含む）の全面を計測し、全ての点で設計面との標高較差または水平較差を算出する。計測密度は平面投影面積当たり1点/m2以上。評価範囲は連続する一つの面を基本とし、規格値が変わる場合は評価区間を分割するか最も厳しい値を採用する。法肩・法尻から水平±5cm以内の点は標高較差から除く。予備判定は保存済み統計を用い、除外は再計算しない。"
+}

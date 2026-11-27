@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Genba Engine 変換</title>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="v2.css">
+<link rel="stylesheet" href="convert.css">
+<script src="convert.js" defer></script>
+</head>
+<body>
+<header class="topbar">
+  <h1>Genba Engine 変換</h1>
+  <a class="legacy-link" href="./">ビューアに戻る</a>
+</header>
+<main class="convert-layout">
+  <section class="viewer-card" aria-label="変換するファイル">
+    <label id="dropZone" class="drop-zone">
+      <span>点群ファイル（<span id="cloudFormats">LAS / LAZ / PLY</span>）をここにドロップ、またはクリックして選択。軌跡 CSV・写真 JPG・土量 OBJ も一緒に入れられます</span>
+      <input id="files" type="file" multiple accept=".las,.laz,.ply,.csv,.jpg,.jpeg,.obj">
+    </label>
+    <ul id="fileList" class="file-list" aria-label="選択したファイル"></ul>
+    <div class="convert-actions">
+      <button id="start" class="btn active" type="button" disabled>変換する</button>
+      <button id="clear" class="btn" type="button" disabled>全消去</button>
+      <button id="cancel" class="btn" type="button" hidden>中止</button>
+    </div>
+    <p id="validation" class="note" role="status"></p>
+    <div id="progress" hidden>
+      <p id="progressText" role="status"></p>
+      <div class="progress-bar" aria-hidden="true"></div>
+    </div>
+    <p id="error" class="convert-error" role="alert" hidden></p>
+  </section>
+  <section id="result" class="info-card" aria-labelledby="resultTitle" hidden>
+    <h2 id="resultTitle">変換結果</h2>
+    <dl>
+      <dt>入力ファイル</dt>
+      <dd><ul id="inputNames"></ul></dd>
+      <dt>点数</dt>
+      <dd id="pointCount"></dd>
+    </dl>
+    <div id="warningPanel" hidden>
+      <h2>警告</h2>
+      <ul id="warnings"></ul>
+    </div>
+    <div class="convert-actions">
+      <a id="openViewer" class="btn active">ビューアで開く</a>
+      <button id="reset" class="btn" type="button">別のファイルを変換</button>
+    </div>
+  </section>
+</main>
+</body>
+</html>

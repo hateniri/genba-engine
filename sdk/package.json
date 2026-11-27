@@ -1,0 +1,8 @@
+{
+  "name": "genba-engine-sdk-local",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "types": "types/plugin-api.d.ts",
+  "scripts": { "test": "node --test templates/*/*.test.mjs" }
+}

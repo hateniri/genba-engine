@@ -1,0 +1,26 @@
+{
+  "formatVersion": 1,
+  "packId": "example-synthetic",
+  "version": 1,
+  "standard": {
+    "name": "合成サンプルの試験条件",
+    "part": "試験",
+    "clause": "1",
+    "edition": "1",
+    "issuer": "サンプル作成者",
+    "source": "この合成サンプルの定義。平均の絶対値を10 mm以下とする",
+    "sourceUrl": "該当なし",
+    "page": "1",
+    "transcribedAt": "2026-11-24"
+  },
+  "appliesTo": { "resultKinds": ["design-difference"], "parameters": { "surfaceType": ["試験面"] } },
+  "rules": [{
+    "id": "example-mean",
+    "item": "平均較差",
+    "metric": "mean",
+    "operator": "abs<=",
+    "limitMm": 10,
+    "basis": "合成サンプルの試験条件 第1項"
+  }],
+  "judgement": "合成サンプル専用の参考値です。実工事の基準には使用できません。"
+}

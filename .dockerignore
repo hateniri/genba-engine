@@ -1,0 +1,5 @@
+# Both image builds use the repository root as their context.
+**
+!docker/e57/e57norm.cpp
+!docker/licenses/
+!docker/licenses/**

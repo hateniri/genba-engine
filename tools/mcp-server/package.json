@@ -1,0 +1,23 @@
+{
+  "bin": {
+    "genba-engine-mcp": "./server.mjs"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "@xmldom/xmldom": "0.9.12",
+    "copc": "0.0.9",
+    "laz-perf": "0.0.7"
+  },
+  "description": "Genba Engine MCP server (stdio). 計画書 7.3「操作の共通化（コマンド層）」の初版。画面と同じ app/v2 コアモジュールを使い、結果オブジェクト（版1）を返す。",
+  "engines": {
+    "node": ">=20"
+  },
+  "name": "genba-engine-mcp-server",
+  "private": true,
+  "scripts": {
+    "start": "node server.mjs",
+    "verify": "node test/verify.mjs"
+  },
+  "type": "module",
+  "version": "0.1.0"
+}

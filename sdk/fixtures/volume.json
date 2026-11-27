@@ -1,0 +1,42 @@
+{
+  "kind": "volume",
+  "version": 1,
+  "status": "予備確認（参考値）",
+  "computedAt": "2026-11-24T00:00:00Z",
+  "result": {
+    "total": 800,
+    "targetArea": 20,
+    "designArea": 96,
+    "coveragePct": 20.833333333333332,
+    "missingPct": 0
+  },
+  "inputs": {
+    "pointCloud": {
+      "name": "projected.copc.laz",
+      "revision": "合成例"
+    },
+    "design": {
+      "name": "design.landxml",
+      "surfaceName": "計画面",
+      "surfaceIndex": 1
+    }
+  },
+  "coordinates": {
+    "crs": "EPSG:6677",
+    "axes": "E/N/U",
+    "checkSummary": "合成例"
+  },
+  "parameters": {
+    "method": "メッシュ法（点高法）",
+    "algorithmVersion": 1,
+    "cellSize": 1,
+    "originE": 25000,
+    "originN": -40000,
+    "bounds": {
+      "minE": 25000,
+      "minN": -40000,
+      "maxE": 25005,
+      "maxN": -39996
+    }
+  }
+}

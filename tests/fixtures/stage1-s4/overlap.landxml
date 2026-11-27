@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<LandXML xmlns="http://www.landxml.org/schema/LandXML-1.2" version="1.2">
+  <Units><Metric linearUnit="meter"/></Units>
+  <CoordinateSystem name="S4 fixture"/>
+  <Surfaces>
+    <Surface name="overlap">
+      <Definition surfType="TIN">
+        <Pnts>
+          <P id="1">-40000 25000 50.000000</P>
+          <P id="2">-40000 25011 50.000000</P>
+          <P id="3">-39992 25005 50.000000</P>
+          <P id="4">-40000 25000 51.000000</P>
+          <P id="5">-40000 25011 51.000000</P>
+          <P id="6">-39992 25005 51.000000</P>
+        </Pnts>
+        <Faces>
+          <F>1 2 3</F>
+          <F>4 5 6</F>
+        </Faces>
+      </Definition>
+    </Surface>
+  </Surfaces>
+</LandXML>
